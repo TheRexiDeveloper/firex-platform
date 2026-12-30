@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Firex Player</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#4FA8F5; font-family:"Segoe UI", Tahoma, Arial, sans-serif; color:#fff; user-select:none; }
+  #gameCanvas { width:100%; height:100%; display:block; cursor:crosshair; }
+  .hud-top { position:fixed; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; pointer-events:none; gap:8px; }
+  .hud-box { background:rgba(15,24,34,0.72); border:1px solid rgba(255,255,255,0.22); border-radius:3px; padding:6px 10px; font-size:12px; pointer-events:auto; }
+  .hud-local-pill { background:#FFCE45; color:#2B1F00; font-weight:800; font-size:10px; padding:2px 6px; border-radius:2px; margin-left:6px; letter-spacing:0.3px; }
+  #playerListBox { position:fixed; top:52px; right:10px; width:195px; background:rgba(15,24,34,0.76); border:1px solid rgba(255,255,255,0.22); border-radius:3px; font-size:12px; }
+  #playerListBox .hdr { padding:5px 8px; background:rgba(0,116,189,0.7); font-weight:700; border-bottom:1px solid rgba(255,255,255,0.18); display:flex; justify-content:space-between; }
+  #playerListBox .row { padding:4px 8px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; }
+  #chatBox { position:fixed; left:10px; bottom:10px; width:330px; background:rgba(15,24,34,0.72); border:1px solid rgba(255,255,255,0.2); border-radius:3px; display:flex; flex-direction:column; }
+  #chatLog { height:130px; overflow-y:auto; padding:6px 8px; font-size:12px; line-height:1.35; }
+  #chatForm { display:flex; border-top:1px solid rgba(255,255,255,0.18); }
+  #chatInput { flex:1; background:rgba(0,0,0,0.35); border:none; color:#fff; padding:6px 8px; font-size:12px; outline:none; user-select:text; }
+  #chatSend { background:#0074BD; border:none; color:#fff; font-weight:700; padding:0 12px; cursor:pointer; }
+  #nameTags { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+  .nametag { position:absolute; transform:translate(-50%,-100%); background:rgba(0,0,0,0.58); color:#fff; padding:2px 6px; border-radius:2px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .nametag .own { background:#C4281C; padding:0 3px; border-radius:2px; margin-right:4px; font-size:9px; }
+  #escMenu { position:fixed; inset:0; background:rgba(0,0,0,0.58); display:none; align-items:center; justify-content:center; z-index:200; }
+  .menu-card { background:#F5F5F5; color:#191919; border:2px solid #0074BD; border-radius:3px; width:340px; padding:18px; box-shadow:0 8px 30px rgba(0,0,0,0.4); }
+  .menu-card h2 { margin:0 0 12px; color:#005B96; font-size:18px; border-bottom:1px solid #CCC; padding-bottom:8px; }
+  .menu-btn { width:100%; margin-bottom:8px; height:34px; font-weight:700; border:1px solid #888; background:linear-gradient(#FFF,#E4E4E4); border-radius:3px; cursor:pointer; color:#191919; }
+  .menu-btn.primary { background:linear-gradient(#1A8FE3,#006BB0); color:#fff; border-color:#004D80; }
+  .menu-btn.danger { background:linear-gradient(#E85042,#C93022); color:#fff; border-color:#922015; }
+  .hint-bar { position:fixed; bottom:10px; right:10px; background:rgba(15,24,34,0.68); padding:5px 10px; border-radius:3px; font-size:11px; color:#D8E8F8; }
+  /* Android / Touch controls */
+  #touchControls { display:none; position:fixed; inset:0; pointer-events:none; z-index:90; }
+  #joyBase { position:fixed; left:24px; bottom:24px; width:116px; height:116px; border-radius:50%; background:rgba(255,255,255,0.18); border:2px solid rgba(255,255,255,0.45); pointer-events:auto; touch-action:none; }
+  #joyKnob { position:absolute; left:36px; top:36px; width:44px; height:44px; border-radius:50%; background:rgba(0,116,189,0.85); border:2px solid #fff; pointer-events:none; }
+  #btnTouchJump { position:fixed; right:28px; bottom:34px; width:78px; height:78px; border-radius:50%; background:rgba(2,183,87,0.82); border:3px solid #fff; color:#fff; font-weight:900; font-size:14px; pointer-events:auto; touch-action:none; }
+  @media (pointer:coarse), (max-width:860px) {
+    #touchControls { display:block; }
+    .hint-bar { display:none; }
+    #chatBox { width:220px; bottom:150px; }
+    #chatLog { height:80px; }
+    #playerListBox { width:145px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="nameTags"></div>
+
+<div class="hud-top">
+  <div class="hud-box" style="display:flex;align-items:center;">
+    <button id="btnEscOpen" style="background:#0074BD;color:#fff;border:none;border-radius:2px;padding:3px 8px;font-weight:700;cursor:pointer;margin-right:8px;">☰ ESC</button>
+    <strong id="hudGameTitle">Baseplate</strong>
+    <span class="hud-local-pill" id="hudSessionBadge">SESIÓN LOCAL</span>
+  </div>
+  <div class="hud-box" id="hudStatus">Conectando al mundo...</div>
+</div>
+
+<div id="playerListBox">
+  <div class="hdr"><span>Jugadores</span><span id="playerCount">0</span></div>
+  <div id="playerRows"></div>
+</div>
+
+<div id="chatBox">
+  <div id="chatLog"></div>
+  <form id="chatForm">
+    <input id="chatInput" maxlength="200" placeholder="Escribe un mensaje en el chat..." autocomplete="off"/>
+    <button id="chatSend" type="submit">Enviar</button>
+  </form>
+</div>
+
+<div class="hint-bar">WASD: Mover · ESPACIO: Saltar · Click+Arrastrar: Cámara · Rueda: Zoom · ESC: Menú</div>
+
+<div id="touchControls">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="btnTouchJump" type="button">SALTO</button>
+</div>
+
+<div id="escMenu">
+  <div class="menu-card">
+    <h2 id="escTitle">Menú de Firex</h2>
+    <div style="margin-bottom:10px;font-size:12px;">
+      <label style="font-weight:700;">Calidad gráfica:</label>
+      <select id="gfxQuality" style="width:100%;padding:5px;margin-top:3px;">
+        <option value="high">Alta (Niebla + Distancia máxima)</option>
+        <option value="medium" selected>Media (Equilibrada)</option>
+        <option value="low">Baja (Máximo rendimiento)</option>
+      </select>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin-bottom:12px;font-size:12px;cursor:pointer;">
+      <input type="checkbox" id="chkSound" checked/> Sonidos clásicos activados
+    </label>
+    <button class="menu-btn primary" id="btnResume">Reanudar juego</button>
+    <button class="menu-btn" id="btnRespawn">Volver al punto de aparición</button>
+    <button class="menu-btn danger" id="btnLeave">Salir del juego</button>
+  </div>
+</div>
+
+<script src="/engine/firex-runtime/firex3d.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var gameId = params.get('gameId') || 'baseplate';
+  var isStudioTest = params.get('studioTest') === '1';
+  var token = params.get('token') || localStorage.getItem('firex_token') || '';
+
+  var canvas = document.getElementById('gameCanvas');
+  var engine = Firex3D.createEngine(canvas);
+  var nameTagsEl = document.getElementById('nameTags');
+
+  var scene = { name: 'Baseplate', lighting: { skyHorizon: '#B8DCFA', fogNear: 90, fogFar: 260 }, objects: [] };
+  var spawnPos = [0, 1.0, 0];
+  var me = {
+    username: 'Invitado',
+    isOfficialOwner: false,
+    avatar: { headColor: '#F5CD30', torsoColor: '#0074BD', leftArmColor: '#F5CD30', rightArmColor: '#F5CD30', leftLegColor: '#4B974B', rightLegColor: '#4B974B', equippedItems: ['face-classic-smile'] }
+  };
+
+  // Physics state
+  var pos = [0, 2.0, 0], vel = [0, 0, 0], yaw = 0, grounded = false, animState = 'idle', animTime = 0;
+  var camYaw = 0, camPitch = 0.32, camDist = 14;
+  var keys = {};
+  var dragging = false, lastX = 0, lastY = 0;
+  var menuOpen = false, soundOn = true;
+  var remotePlayers = {}; // sessionId -> playerObj
+  var ws = null, mySessionId = 'local-solo', netTimer = 0;
+  var audioCtx = null;
+
+  function playTone(freq, dur, type, vol) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.value = freq;
+      g.gain.value = vol || 0.04;
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addChat(who, text, isOwner, isSystem) {
+    var log = document.getElementById('chatLog');
+    var div = document.createElement('div');
+    if (isSystem) {
+      div.style.color = '#FFE08A';
+      div.textContent = '* ' + text;
+    } else {
+      if (isOwner) {
+        var b = document.createElement('span');
+        b.style.cssText = 'background:#C4281C;color:#fff;font-size:9px;padding:0 3px;border-radius:2px;margin-right:4px;font-weight:700;';
+        b.textContent = 'OWNER';
+        div.appendChild(b);
+      }
+      var s = document.createElement('strong');
+      s.style.color = '#7FD3FF';
+      s.textContent = who + ': ';
+      div.appendChild(s);
+      div.appendChild(document.createTextNode(text));
+    }
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function updatePlayerList() {
+    var rows = document.getElementById('playerRows');
+    var list = [{ username: me.username + ' (Tú)', isOfficialOwner: me.isOfficialOwner, local: true }];
+    Object.keys(remotePlayers).forEach(function (k) {
+      list.push(remotePlayers[k]);
+    });
+    document.getElementById('playerCount').textContent = String(list.length);
+    rows.innerHTML = '';
+    list.forEach(function (p) {
+      var r = document.createElement('div');
+      r.className = 'row';
+      var left = document.createElement('span');
+      if (p.isOfficialOwner) {
+        var bd = document.createElement('span');
+        bd.style.cssText = 'background:#C4281C;color:#fff;font-size:9px;padding:0 3px;border-radius:2px;margin-right:4px;font-weight:700;';
+        bd.textContent = 'ADMIN';
+        left.appendChild(bd);
+      }
+      left.appendChild(document.createTextNode(p.username));
+      r.appendChild(left);
+      rows.appendChild(r);
+    });
+  }
+
+  function respawn() {
+    pos = [spawnPos[0], spawnPos[1] + 2.5, spawnPos[2]];
+    vel = [0, 0, 0];
+    playTone(520, 0.14, 'triangle', 0.06);
+  }
+
+  function applyScene(sc) {
+    scene = sc || scene;
+    document.getElementById('hudGameTitle').textContent = scene.name || gameId;
+    var objs = scene.objects || [];
+    for (var i = 0; i < objs.length; i++) {
+      objs[i]._origPos = (objs[i].position || [0,0,0]).slice();
+      if (objs[i].type === 'spawn') {
+        spawnPos = [objs[i].position[0], objs[i].position[1] + (objs[i].scale[1] || 0.5) / 2, objs[i].position[2]];
+      }
+    }
+    respawn();
+  }
+
+  function connectWs() {
+    if (isStudioTest || !token) {
+      document.getElementById('hudStatus').textContent = isStudioTest ? 'Prueba local de Firex Studios' : 'Modo solo local (sin sesión)';
+      document.getElementById('hudSessionBadge').textContent = isStudioTest ? 'PRUEBA LOCAL' : 'SESIÓN LOCAL';
+      addChat('', isStudioTest ? 'Prueba local iniciada. Los cambios no afectan al servidor público.' : 'Jugando en sesión local.', false, true);
+      updatePlayerList();
+      return;
+    }
+    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(proto + '//' + location.host + '/ws?gameId=' + encodeURIComponent(gameId) + '&token=' + encodeURIComponent(token));
+    ws.onopen = function () {
+      document.getElementById('hudStatus').textContent = 'Conectado (Servidor local autoritativo)';
+    };
+    ws.onmessage = function (ev) {
+      try {
+        var m = JSON.parse(ev.data);
+        if (m.type === 'welcome') {
+          mySessionId = m.sessionId;
+          remotePlayers = {};
+          (m.players || []).forEach(function (p) { remotePlayers[p.sessionId] = p; });
+          updatePlayerList();
+          addChat('', 'Te has unido a ' + (scene.name || gameId) + ' (Sesión local).', false, true);
+        } else if (m.type === 'player_join') {
+          remotePlayers[m.player.sessionId] = m.player;
+          updatePlayerList();
+          addChat('', m.player.username + ' se ha unido.', false, true);
+        } else if (m.type === 'player_leave') {
+          delete remotePlayers[m.sessionId];
+          updatePlayerList();
+          addChat('', (m.username || 'Un jugador') + ' salió del juego.', false, true);
+        } else if (m.type === 'player_state') {
+          if (remotePlayers[m.sessionId]) {
+            var rp = remotePlayers[m.sessionId];
+            rp.x = m.x; rp.y = m.y; rp.z = m.z; rp.yaw = m.yaw; rp.anim = m.anim;
+          }
+        } else if (m.type === 'chat') {
+          addChat(m.username, m.text, m.isOfficialOwner, false);
+        }
+      } catch (e) {}
+    };
+    ws.onclose = function () {
+      document.getElementById('hudStatus').textContent = 'Desconectado — reintentando...';
+      setTimeout(function () { if (!menuOpen) connectWs(); }, 3000);
+    };
+  }
+
+  async function init() {
+    // Load user info if authenticated
+    if (token) {
+      try {
+        var mr = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+        if (mr.ok) {
+          var mj = await mr.json();
+          if (mj.ok && mj.user) me = mj.user;
+        }
+      } catch (e) {}
+    }
+
+    if (isStudioTest) {
+      try {
+        var raw = localStorage.getItem('firex_studios_test_scene');
+        if (raw) applyScene(JSON.parse(raw));
+      } catch (e) {}
+      document.getElementById('btnLeave').textContent = 'STOP — Volver al editor';
+    } else {
+      try {
+        var sr = await fetch('/api/games/' + encodeURIComponent(gameId) + '/scene');
+        if (sr.ok) {
+          var sj = await sr.json();
+          if (sj.ok && sj.sceneJson) {
+            var parsed = JSON.parse(sj.sceneJson);
+            parsed.name = sj.title || parsed.name;
+            applyScene(parsed);
+          }
+        }
+        // Record real visit
+        fetch('/api/games/' + encodeURIComponent(gameId) + '/visit', {
+          method: 'POST',
+          headers: token ? { Authorization: 'Bearer ' + token } : {}
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    updatePlayerList();
+    connectWs();
+    playTone(440, 0.08, 'triangle', 0.04);
+    setTimeout(function () { playTone(660, 0.12, 'triangle', 0.04); }, 80);
+  }
+
+  // Touch controls state (Android APK)
+  var touchMove = { x: 0, z: 0 }, joyId = null, camTouchId = null, camLastX = 0, camLastY = 0;
+  var joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+  if (joyBase) {
+    joyBase.addEventListener('touchstart', function (e) {
+      var t = e.changedTouches[0]; joyId = t.identifier; e.preventDefault();
+    }, { passive: false });
+    joyBase.addEventListener('touchmove', function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        if (t.identifier !== joyId) continue;
+        var rect = joyBase.getBoundingClientRect();
+        var dx = t.clientX - (rect.left + rect.width/2);
+        var dy = t.clientY - (rect.top + rect.height/2);
+        var maxR = 38;
+        var d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+        joyKnob.style.left = (36 + dx) + 'px';
+        joyKnob.style.top = (36 + dy) + 'px';
+        touchMove.x = dx / maxR;
+        touchMove.z = dy / maxR;
+      }
+      e.preventDefault();
+    }, { passive: false });
+    var joyEnd = function () { joyId = null; touchMove.x = 0; touchMove.z = 0; joyKnob.style.left = '36px'; joyKnob.style.top = '36px'; };
+    joyBase.addEventListener('touchend', joyEnd);
+    joyBase.addEventListener('touchcancel', joyEnd);
+  }
+  var btnTJ = document.getElementById('btnTouchJump');
+  if (btnTJ) {
+    btnTJ.addEventListener('touchstart', function (e) { keys['Space'] = true; e.preventDefault(); }, { passive: false });
+    btnTJ.addEventListener('touchend', function () { keys['Space'] = false; });
+  }
+  canvas.addEventListener('touchstart', function (e) {
+    if (menuOpen) return;
+    var t = e.changedTouches[0]; camTouchId = t.identifier; camLastX = t.clientX; camLastY = t.clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchmove', function (e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier !== camTouchId) continue;
+      camYaw -= (t.clientX - camLastX) * 0.009;
+      camPitch = Math.max(-0.25, Math.min(1.15, camPitch + (t.clientY - camLastY) * 0.008));
+      camLastX = t.clientX; camLastY = t.clientY;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', function () { camTouchId = null; });
+
+  // Input handlers
+  window.addEventListener('keydown', function (e) {
+    if (document.activeElement === document.getElementById('chatInput')) return;
+    if (e.code === 'Escape') { toggleMenu(); return; }
+    if (e.code === 'Space') e.preventDefault();
+    keys[e.code] = true;
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+  canvas.addEventListener('mousedown', function (e) {
+    if (menuOpen) return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', function () { dragging = false; });
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging || menuOpen) return;
+    camYaw -= (e.clientX - lastX) * 0.008;
+    camPitch = Math.max(-0.25, Math.min(1.15, camPitch + (e.clientY - lastY) * 0.007));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', function (e) {
+    camDist = Math.max(6, Math.min(34, camDist + e.deltaY * 0.015));
+  });
+
+  function toggleMenu(force) {
+    menuOpen = typeof force === 'boolean' ? force : !menuOpen;
+    document.getElementById('escMenu').style.display = menuOpen ? 'flex' : 'none';
+  }
+  document.getElementById('btnEscOpen').onclick = function () { toggleMenu(true); };
+  document.getElementById('btnResume').onclick = function () { toggleMenu(false); };
+  document.getElementById('btnRespawn').onclick = function () { respawn(); toggleMenu(false); };
+  document.getElementById('chkSound').onchange = function (e) { soundOn = e.target.checked; };
+  document.getElementById('btnLeave').onclick = function () {
+    if (ws) try { ws.close(); } catch (e) {}
+    if (isStudioTest) window.close();
+    else location.href = '/firex#game/' + encodeURIComponent(gameId);
+  };
+
+  document.getElementById('chatForm').onsubmit = function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('chatInput');
+    var txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    inp.blur();
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ type: 'chat', text: txt }));
+    } else {
+      addChat(me.username, txt, me.isOfficialOwner, false);
+    }
+  };
+
+  // Physics + AABB collision against solid parts
+  var lastT = performance.now();
+  function step(now) {
+    var dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    animTime += dt;
+
+    // Update moving patrol platforms
+    var objs = scene.objects || [];
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i];
+      if (o.behavior && o.behavior.kind === 'patrol' && o._origPos) {
+        var axisIdx = o.behavior.axis === 'z' ? 2 : (o.behavior.axis === 'y' ? 1 : 0);
+        var dist = o.behavior.distance || 5;
+        var spd = o.behavior.speed || 1.5;
+        o.position[axisIdx] = o._origPos[axisIdx] + Math.sin(animTime * spd) * dist;
+      }
+    }
+
+    if (!menuOpen && document.activeElement !== document.getElementById('chatInput')) {
+      var fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+      var rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
+      var mx = 0, mz = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) { mx += fwdX; mz += fwdZ; }
+      if (keys['KeyS'] || keys['ArrowDown']) { mx -= fwdX; mz -= fwdZ; }
+      if (keys['KeyD'] || keys['ArrowRight']) { mx += rgtX; mz += rgtZ; }
+      if (keys['KeyA'] || keys['ArrowLeft']) { mx -= rgtX; mz -= rgtZ; }
+      if (Math.abs(touchMove.x) > 0.08 || Math.abs(touchMove.z) > 0.08) {
+        mx += rgtX * touchMove.x - fwdX * touchMove.z;
+        mz += rgtZ * touchMove.x - fwdZ * touchMove.z;
+      }
+
+      var ml = Math.hypot(mx, mz);
+      var speed = keys['ShiftLeft'] ? 21 : 14;
+      if (ml > 0.01) {
+        mx /= ml; mz /= ml;
+        vel[0] = mx * speed;
+        vel[2] = mz * speed;
+        yaw = Math.atan2(mx, mz);
+      } else {
+        vel[0] *= 0.72;
+        vel[2] *= 0.72;
+      }
+
+      if (keys['Space'] && grounded) {
+        vel[1] = 22;
+        grounded = false;
+        playTone(300, 0.11, 'sine', 0.05);
+      }
+
+      // Gravity
+      vel[1] -= 52 * dt;
+
+      // Move + resolve AABB
+      pos[0] += vel[0] * dt;
+      pos[2] += vel[2] * dt;
+      pos[1] += vel[1] * dt;
+      grounded = false;
+
+      var pr = 0.85, ph = 5.0;
+      for (var j = 0; j < objs.length; j++) {
+        var b = objs[j];
+        if (!b.canCollide || b.visible === false) continue;
+        var bp = b.position || [0,0,0], bs = b.scale || [2,2,2];
+        var minX = bp[0]-bs[0]/2, maxX = bp[0]+bs[0]/2;
+        var minY = bp[1]-bs[1]/2, maxY = bp[1]+bs[1]/2;
+        var minZ = bp[2]-bs[2]/2, maxZ = bp[2]+bs[2]/2;
+
+        if (pos[0]+pr > minX && pos[0]-pr < maxX && pos[2]+pr > minZ && pos[2]-pr < maxZ) {
+          if (pos[1] <= maxY && pos[1] >= minY && vel[1] <= 0 && (pos[1] - vel[1]*dt) >= maxY - 1.2) {
+            pos[1] = maxY;
+            vel[1] = 0;
+            grounded = true;
+          } else if (pos[1] + ph > minY && pos[1] < maxY - 0.5) {
+            // Simple horizontal push-out
+            var dx1 = maxX - (pos[0]-pr), dx2 = (pos[0]+pr) - minX;
+            var dz1 = maxZ - (pos[2]-pr), dz2 = (pos[2]+pr) - minZ;
+            var minPush = Math.min(dx1, dx2, dz1, dz2);
+            if (minPush === dx1) pos[0] = maxX + pr;
+            else if (minPush === dx2) pos[0] = minX - pr;
+            else if (minPush === dz1) pos[2] = maxZ + pr;
+            else pos[2] = minZ - pr;
+          }
+        }
+      }
+
+      if (pos[1] < -22) respawn();
+
+      if (!grounded) animState = 'jump';
+      else if (Math.hypot(vel[0], vel[2]) > 1.2) animState = 'walk';
+      else animState = 'idle';
+    }
+
+    // Send state over WebSocket (~15 Hz)
+    netTimer += dt;
+    if (ws && ws.readyState === 1 && netTimer >= 0.065) {
+      netTimer = 0;
+      ws.send(JSON.stringify({ type: 'state', x: pos[0], y: pos[1], z: pos[2], yaw: yaw, anim: animState }));
+    }
+
+    // Graphics quality fog adjustment
+    var gfx = document.getElementById('gfxQuality').value;
+    var light = Object.assign({}, scene.lighting || {});
+    if (gfx === 'low') { light.fogNear = 45; light.fogFar = 120; }
+    else if (gfx === 'medium') { light.fogNear = 85; light.fogFar = 220; }
+    else { light.fogNear = 130; light.fogFar = 340; }
+
+    var target = [pos[0], pos[1] + 3.6, pos[2]];
+    var eye = [
+      target[0] + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+      target[1] + Math.sin(camPitch) * camDist,
+      target[2] + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+    ];
+
+    engine.beginFrame(eye, target, light, 58);
+    for (var k = 0; k < objs.length; k++) engine.drawObject(objs[k], false);
+    engine.drawAvatar(me.avatar, pos, yaw, animTime, animState);
+
+    // Draw remote players + update projected nametags
+    nameTagsEl.innerHTML = '';
+    Object.keys(remotePlayers).forEach(function (sid) {
+      var rp = remotePlayers[sid];
+      engine.drawAvatar(rp.avatar, [rp.x || 0, rp.y || 0, rp.z || 0], rp.yaw || 0, animTime, rp.anim || 'idle');
+      var scr = engine.projectToScreen([rp.x || 0, (rp.y || 0) + 6.0, rp.z || 0]);
+      if (scr) {
+        var tag = document.createElement('div');
+        tag.className = 'nametag';
+        tag.style.left = scr.x + 'px';
+        tag.style.top = scr.y + 'px';
+        if (rp.isOfficialOwner) {
+          var ob = document.createElement('span');
+          ob.className = 'own';
+          ob.textContent = 'ADMIN';
+          tag.appendChild(ob);
+        }
+        tag.appendChild(document.createTextNode(rp.username));
+        nameTagsEl.appendChild(tag);
+      }
+    });
+
+    requestAnimationFrame(step);
+  }
+
+  init();
+  requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>

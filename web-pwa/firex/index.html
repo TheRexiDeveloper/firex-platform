@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Firex — Plataforma de Juegos</title>
+<link rel="icon" type="image/x-icon" href="../assets/icons/firex.ico"/>
+<link rel="stylesheet" href="../shared/ui/firex-classic.css"/>
+<style>
+  #splashScreen {
+    position:fixed; inset:0; background:linear-gradient(180deg, #0074BD 0%, #004E82 100%);
+    color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:1000;
+  }
+  .splash-card {
+    background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.28);
+    padding:34px 44px; border-radius:4px; text-align:center; width:390px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.3);
+  }
+  .splash-bar { width:100%; height:10px; background:rgba(0,0,0,0.25); border-radius:2px; overflow:hidden; margin:16px 0 10px; }
+  .splash-bar > div { height:100%; width:15%; background:#5CE1E6; transition:width 0.35s; }
+  #authScreen {
+    min-height:100vh; display:none; align-items:center; justify-content:center;
+    background:linear-gradient(180deg, #D9ECFC 0%, #E3E3E3 60%); padding:20px;
+  }
+  .auth-box {
+    width:100%; max-width:440px; background:#fff; border:1px solid #A8A8A8;
+    border-radius:3px; box-shadow:0 4px 18px rgba(0,0,0,0.14); overflow:hidden;
+  }
+  .auth-hdr {
+    background:linear-gradient(#0A82CE, #0066A8); padding:16px 20px; color:#fff;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .auth-body { padding:20px; }
+  .color-swatch { width:24px; height:24px; border:1px solid #555; border-radius:2px; cursor:pointer; display:inline-block; }
+  .color-swatch.active { outline:2px solid #0074BD; outline-offset:1px; }
+  .avatar-viewer-box { width:100%; height:360px; border:1px solid #B8B8B8; background:#DCEAF7; position:relative; }
+  .avatar-viewer-box canvas { width:100%; height:100%; display:block; }
+  .avatar-controls { position:absolute; bottom:8px; left:8px; right:8px; display:flex; justify-content:center; gap:6px; }
+  .game-hero { width:100%; height:260px; background:#B8DCFA; border:1px solid #B8B8B8; overflow:hidden; position:relative; }
+  .game-hero img, .game-hero canvas { width:100%; height:100%; object-fit:cover; display:block; }
+  .mini-av { width:36px; height:36px; border:1px solid #B8B8B8; border-radius:2px; background:#DCEAF7; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:800; color:#005B96; }
+  .owner-profile-hdr { background:linear-gradient(135deg, #FFF7E0, #FFE9B3); border:1px solid #D9B143; }
+</style>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Firex"/>
+<meta name="theme-color" content="#0074BD"/>
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/firex-180.png"/><link rel="manifest" href="./manifest.json"/>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splashScreen">
+  <div class="splash-card">
+    <img src="../assets/logos/firex-logo.svg" alt="FIREX" style="height:56px;margin-bottom:8px;"/>
+    <div style="font-size:12px;letter-spacing:1.4px;opacity:0.88;">PLATAFORMA CLÁSICA DE JUEGOS PARA PC</div>
+    <div class="splash-bar"><div id="splashProgress"></div></div>
+    <div id="splashStatus" style="font-size:13px;font-weight:600;">Iniciando Firex...</div>
+    <div id="splashSub" style="font-size:11px;opacity:0.78;margin-top:4px;">Comprobando servidor y actualizaciones</div>
+  </div>
+</div>
+
+<!-- AUTH SCREEN (Login / Register / Owner Bootstrap) -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-hdr">
+      <img src="../assets/logos/firex-logo.svg" alt="FIREX" style="height:34px;"/>
+      <span class="fx-mode-pill" id="authModePill">MODO LOCAL</span>
+    </div>
+    <div class="auth-body" id="authBody"></div>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div id="appShell" style="display:none;">
+  <header class="fx-topbar">
+    <div class="fx-brand" data-nav="home">
+      <img src="../assets/logos/firex-logo.svg" alt="FIREX"/>
+    </div>
+    <nav class="fx-nav-links" id="topNav">
+      <button class="fx-nav-btn" data-nav="home" data-i18n="nav_home">Inicio</button>
+      <button class="fx-nav-btn" data-nav="games" data-i18n="nav_games">Juegos</button>
+      <button class="fx-nav-btn" data-nav="catalog" data-i18n="nav_catalog">Catálogo</button>
+      <button class="fx-nav-btn" data-nav="avatar" data-i18n="nav_avatar">Avatar</button>
+      <button class="fx-nav-btn" data-nav="friends" data-i18n="nav_friends">Amigos</button>
+      <button class="fx-nav-btn" data-nav="messages" data-i18n="nav_messages">Mensajes</button>
+      <button class="fx-nav-btn" data-nav="create" data-i18n="nav_create">Crear</button>
+      <button class="fx-nav-btn" data-nav="admin" id="navAdminBtn" style="display:none;color:#FFE28A;">Admin</button>
+    </nav>
+    <form class="fx-search-box" id="globalSearchForm">
+      <input id="globalSearchInput" placeholder="Buscar juegos, usuarios o catálogo..."/>
+      <button type="submit">🔍</button>
+    </form>
+    <div class="fx-top-right">
+      <span class="fx-mode-pill" id="topModePill">MODO LOCAL</span>
+      <button class="fx-icon-btn" id="btnNotif" title="Notificaciones">🔔<span class="fx-badge-dot" id="notifDot" style="display:none;">0</span></button>
+      <button class="fx-icon-btn" data-nav="settings" title="Configuración">⚙</button>
+      <div class="fx-user-chip" id="topUserChip" data-nav="profile">
+        <span id="topUsername">Usuario</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="fx-shell">
+    <aside class="fx-sidebar" id="sideNav">
+      <button class="fx-side-item" data-nav="home"><span>🏠</span><span class="label" data-i18n="nav_home">Inicio</span></button>
+      <button class="fx-side-item" data-nav="profile"><span>👤</span><span class="label">Perfil</span></button>
+      <button class="fx-side-item" data-nav="games"><span>🎮</span><span class="label" data-i18n="nav_games">Juegos</span></button>
+      <button class="fx-side-item" data-nav="catalog"><span>🛒</span><span class="label" data-i18n="nav_catalog">Catálogo</span></button>
+      <button class="fx-side-item" data-nav="avatar"><span>🧍</span><span class="label" data-i18n="nav_avatar">Avatar</span></button>
+      <div class="fx-side-sep"></div>
+      <button class="fx-side-item" data-nav="friends"><span>👥</span><span class="label" data-i18n="nav_friends">Amigos</span></button>
+      <button class="fx-side-item" data-nav="messages"><span>✉</span><span class="label" data-i18n="nav_messages">Mensajes</span></button>
+      <button class="fx-side-item" data-nav="create"><span>🛠</span><span class="label" data-i18n="nav_create">Crear</span></button>
+      <button class="fx-side-item" data-nav="admin" id="sideAdminBtn" style="display:none;"><span>🛡</span><span class="label">Admin Panel</span></button>
+      <div class="fx-side-sep"></div>
+      <button class="fx-side-item" data-nav="settings"><span>⚙</span><span class="label" data-i18n="settings">Configuración</span></button>
+      <button class="fx-side-item" id="btnLogout"><span>🚪</span><span class="label" data-i18n="logout">Cerrar sesión</span></button>
+    </aside>
+
+    <main class="fx-main">
+      <div id="globalBanner"></div>
+      <div id="pageContainer"></div>
+    </main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="fx-toast-wrap" id="toastWrap"></div>
+
+<script src="../shared/i18n/i18n.js"></script>
+<script>window.FIREX_FORCE_LOCAL_ADAPTER = true;</script>
+<script src="../shared/api/mobile-backend.js"></script>
+<script src="../engine/firex-runtime/firex3d.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Firex Studios",
+  "short_name": "Studios",
+  "description": "Editor 3D clásico de videojuegos para la plataforma Firex.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1E4B78",
+  "theme_color": "#1E4B78",
+  "icons": [
+    { "src": "../icons/studios-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icons/studios-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

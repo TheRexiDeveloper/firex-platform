@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>FIREX — iPhone Safari &amp; Web</title>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Firex"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/firex-180.png"/>
+<link rel="manifest" href="./firex/manifest.json"/>
+<link rel="stylesheet" href="./shared/ui/firex-classic.css"/>
+<style>
+  body { background: linear-gradient(180deg, #0074BD 0%, #004E82 42%, #E3E3E3 42%); min-height: 100vh; padding: 28px 16px; }
+  .portal { max-width: 720px; margin: 0 auto; }
+  .portal-hdr { text-align: center; color: #fff; margin-bottom: 22px; }
+  .portal-hdr img { height: 54px; margin-bottom: 6px; }
+  .portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .pcard { background: #fff; border: 1px solid #A8A8A8; border-radius: 3px; padding: 20px; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+  .pcard img { width: 84px; height: 84px; border-radius: 16px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+  .ios-tip { margin-top: 16px; background: #FFF8E1; border: 1px solid #E0C060; color: #5C4300; padding: 12px 14px; border-radius: 3px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="portal">
+    <div class="portal-hdr">
+      <img src="./assets/logos/firex-logo.svg" alt="FIREX"/>
+      <div style="font-size:13px;opacity:0.92;">Versión Web / iPhone Safari (PWA) · Mismo ecosistema que los APK de Android</div>
+    </div>
+    <div class="portal-grid">
+      <div class="pcard">
+        <img src="./icons/firex-180.png" alt="Firex"/>
+        <h2 style="margin:0 0 6px;color:#005B96;">FIREX</h2>
+        <p class="fx-muted" style="margin:0 0 14px;font-size:12.5px;">Cuentas, avatares 3D, catálogo GRATIS, amigos, Baseplate jugable y panel Admin.</p>
+        <a href="./firex/" class="fx-btn fx-btn-play fx-btn-lg" style="width:100%;text-decoration:none;">▶ Abrir Firex</a>
+      </div>
+      <div class="pcard">
+        <img src="./icons/studios-180.png" alt="Firex Studios"/>
+        <h2 style="margin:0 0 6px;color:#1E4B78;">FIREX STUDIOS</h2>
+        <p class="fx-muted" style="margin:0 0 14px;font-size:12.5px;">Editor 3D con 8 plantillas, Explorer, Properties, scripts GDScript y publicación.</p>
+        <a href="./studios/" class="fx-btn fx-btn-primary fx-btn-lg" style="width:100%;text-decoration:none;">🛠 Abrir Firex Studios</a>
+      </div>
+    </div>
+    <div class="ios-tip">
+      <strong>📱 Cómo instalarlo como App en tu iPhone (Safari):</strong><br/>
+      1. Abre <strong>Firex</strong> (o <strong>Firex Studios</strong>) en Safari.<br/>
+      2. Pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).<br/>
+      3. Toca <strong>Añadir a pantalla de inicio</strong> → <strong>Añadir</strong>.<br/>
+      ¡Listo! Se abrirá a pantalla completa con su propio icono, sin caducar nunca.
+    </div>
+    <div class="fx-panel" style="margin-top:14px;">
+      <div class="fx-panel-body fx-between" style="flex-wrap:wrap;gap:8px;font-size:12px;">
+        <span><strong>Android:</strong> los APK siguen disponibles sin cambios en <code>Firex.apk</code> y <code>Firex-Studios.apk</code> (GitHub Actions → Artifacts).</span>
+        <span class="fx-badge fx-badge-local">MODO LOCAL</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
