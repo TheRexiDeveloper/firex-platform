@@ -1,0 +1,58 @@
+name: Build Firex Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build Tools & Platform 34
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build Firex.apk and Firex-Studios.apk
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          AJAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          KS="/tmp/firex_dev.keystore"
+          keytool -genkeypair -v -keystore "$KS" -alias firexdebug -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Firex Dev,O=Firex,C=ES"
+          mkdir -p dist
+
+          build_apk() {
+            PROJ="$1"
+            PKG="$2"
+            OUT="dist/$3"
+            WORK="/tmp/build_$3"
+            rm -rf "$WORK" && mkdir -p "$WORK/compiled" "$WORK/classes" "$WORK/dex"
+            "$BT/aapt2" compile --dir "$PROJ/app/src/main/res" -o "$WORK/compiled/res.zip"
+            "$BT/aapt2" link -o "$WORK/unaligned.apk" -I "$AJAR" --manifest "$PROJ/app/src/main/AndroidManifest.xml" -A "$PROJ/app/src/main/assets" --auto-add-overlay "$WORK/compiled/res.zip"
+            javac --release 8 -cp "$AJAR" -d "$WORK/classes" "$PROJ/app/src/main/java/$PKG/MainActivity.java"
+            "$BT/d8" --lib "$AJAR" --output "$WORK/dex" $(find "$WORK/classes" -name "*.class")
+            (cd "$WORK/dex" && zip -q "$WORK/unaligned.apk" classes.dex)
+            "$BT/zipalign" -f 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"
+            "$BT/apksigner" sign --ks "$KS" --ks-key-alias firexdebug --ks-pass pass:android --key-pass pass:android --out "$OUT" "$WORK/aligned.apk"
+            "$BT/apksigner" verify "$OUT"
+          }
+
+          build_apk "android/firex-app" "com/firex/client" "Firex.apk"
+          build_apk "android/firex-studios-app" "com/firex/studios" "Firex-Studios.apk"
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Firex-Android-APKs
+          path: dist/*.apk

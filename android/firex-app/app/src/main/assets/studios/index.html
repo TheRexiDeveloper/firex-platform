@@ -1,0 +1,216 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Firex Studios — Editor 3D</title>
+<link rel="icon" type="image/x-icon" href="file:///android_asset/assets/icons/firex-studios.ico"/>
+<link rel="stylesheet" href="file:///android_asset/shared/ui/firex-classic.css"/>
+<style>
+  html, body { height:100%; overflow:hidden; background:#D4D8DE; }
+  /* Hub / Start screen */
+  #hubScreen { height:100%; display:flex; flex-direction:column; }
+  .hub-bar {
+    height:52px; background:linear-gradient(#2E6AA6, #1D4A78); border-bottom:1px solid #102D4B;
+    display:flex; align-items:center; justify-content:space-between; padding:0 16px; color:#fff;
+  }
+  .hub-body { flex:1; display:grid; grid-template-columns:230px 1fr; overflow:hidden; }
+  .hub-side { background:#EAECEF; border-right:1px solid #B5BCC4; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .hub-main { padding:18px 22px; overflow-y:auto; background:#F4F6F8; }
+  .tpl-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:12px; }
+  .tpl-card {
+    background:#fff; border:1px solid #B8C0C8; border-radius:2px; padding:12px; cursor:pointer;
+    transition:border-color 0.12s;
+  }
+  .tpl-card:hover { border-color:#0074BD; background:#F0F7FD; }
+  .tpl-icon { height:76px; border:1px solid #D0D7DE; margin-bottom:8px; display:flex; align-items:center; justify-content:center; font-size:32px; background:linear-gradient(135deg,#B8DCFA,#E4F3FF); }
+
+  /* Full IDE Editor Layout */
+  #editorScreen { height:100%; display:none; flex-direction:column; }
+  .st-menubar {
+    height:26px; background:#F2F3F5; border-bottom:1px solid #C0C5CC; display:flex; align-items:center;
+    padding:0 6px; gap:2px; font-size:12px;
+  }
+  .st-menu-btn { background:transparent; border:1px solid transparent; padding:2px 8px; cursor:pointer; border-radius:2px; font-size:12px; }
+  .st-menu-btn:hover { background:#DCEBF8; border-color:#8AB6DC; }
+  .st-toolbar {
+    height:42px; background:linear-gradient(#FFFFFF, #E5E8EC); border-bottom:1px solid #AEB5BE;
+    display:flex; align-items:center; padding:0 8px; gap:5px; overflow-x:auto;
+  }
+  .st-tb-sep { width:1px; height:26px; background:#C0C6CE; margin:0 3px; }
+  .st-tb-btn {
+    height:28px; padding:0 8px; border:1px solid transparent; border-radius:2px; background:transparent;
+    cursor:pointer; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+  }
+  .st-tb-btn:hover { background:#DCEBF8; border-color:#8AB6DC; }
+  .st-tb-btn.active { background:#C6E1F8; border-color:#2A84D6; color:#003E6B; }
+  .st-tb-btn.play { background:linear-gradient(#09CE66,#02A950); color:#fff; border-color:#017B3A; }
+  .st-tb-btn.pub { background:linear-gradient(#1A8FE3,#006BB0); color:#fff; border-color:#004A7A; }
+  .st-tb-btn.stop { background:linear-gradient(#E85042,#C93022); color:#fff; border-color:#932217; }
+
+  .st-workspace { flex:1; display:grid; grid-template-columns:230px 1fr 265px; min-height:0; }
+  .st-panel { background:#F5F6F8; border-right:1px solid #B0B6BE; display:flex; flex-direction:column; min-height:0; }
+  .st-panel.right { border-right:none; border-left:1px solid #B0B6BE; }
+  .st-phdr {
+    height:25px; background:linear-gradient(#E4E7EB,#D2D7DD); border-bottom:1px solid #AEB5BE;
+    padding:0 8px; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:space-between; color:#232A32;
+  }
+  .st-pbody { flex:1; overflow-y:auto; padding:4px; font-size:12px; }
+  .tree-group { font-weight:700; padding:3px 6px; cursor:pointer; user-select:none; border-radius:2px; }
+  .tree-group:hover { background:#E2ECF5; }
+  .tree-item { padding:3px 6px 3px 20px; cursor:pointer; border-radius:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tree-item:hover { background:#E4EEF7; }
+  .tree-item.selected { background:#0074BD; color:#fff; font-weight:600; }
+
+  .st-center { display:flex; flex-direction:column; min-width:0; min-height:0; background:#232830; }
+  .st-viewtabs { height:25px; background:#D8DCE2; border-bottom:1px solid #AEB5BE; display:flex; align-items:flex-end; padding:0 4px; gap:2px; }
+  .st-vtab { font-size:11.5px; font-weight:600; padding:3px 10px; background:#E6E9ED; border:1px solid #AEB5BE; border-bottom:none; cursor:pointer; }
+  .st-vtab.active { background:#fff; color:#00568F; }
+  #viewportWrap { flex:1; position:relative; min-height:0; }
+  #studioCanvas { width:100%; height:100%; display:block; cursor:default; }
+  .vp-hint {
+    position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.58); color:#fff;
+    padding:4px 8px; border-radius:2px; font-size:11px; pointer-events:none;
+  }
+  #scriptWrap { flex:1; display:none; flex-direction:column; background:#1E2228; color:#E8EEF5; min-height:0; }
+  .scr-bar { padding:5px 8px; background:#2C313A; border-bottom:1px solid #404752; display:flex; align-items:center; gap:6px; font-size:12px; }
+  .scr-editor { flex:1; display:flex; min-height:0; font-family:Consolas, "Courier New", monospace; font-size:13px; }
+  .scr-lines { width:40px; background:#252A32; color:#7B8596; padding:8px 6px; text-align:right; user-select:none; overflow:hidden; line-height:1.45; }
+  .scr-ta {
+    flex:1; background:#1E2228; color:#E6EDF3; border:none; outline:none; padding:8px;
+    font-family:Consolas, "Courier New", monospace; font-size:13px; line-height:1.45; resize:none;
+  }
+
+  .prop-row { display:grid; grid-template-columns:92px 1fr; align-items:center; gap:4px; padding:3px 4px; border-bottom:1px solid #E4E7EB; }
+  .prop-row label { font-size:11.5px; color:#333; font-weight:600; }
+  .prop-row input, .prop-row select { padding:2px 4px; font-size:11.5px; border:1px solid #B5BCC4; background:#fff; width:100%; }
+  .vec3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:2px; }
+
+  .st-output { height:118px; background:#FFFFFF; border-top:2px solid #9AA2AC; display:flex; flex-direction:column; }
+  #outputLog { flex:1; overflow-y:auto; padding:5px 8px; font-family:Consolas, monospace; font-size:11.5px; line-height:1.4; }
+  .log-info { color:#1F2933; }
+  .log-ok { color:#0B7A3B; font-weight:600; }
+  .log-warn { color:#9C6500; }
+  .log-err { color:#C4281C; font-weight:700; }
+</style>
+</head>
+<body>
+
+<!-- HUB SCREEN -->
+<div id="hubScreen">
+  <header class="hub-bar">
+    <img src="file:///android_asset/assets/logos/firex-studios-logo.svg" alt="FIREX STUDIOS" style="height:36px;"/>
+    <div class="fx-flex">
+      <span class="fx-mode-pill" id="stModePill">MODO LOCAL</span>
+      <span id="stUserLabel" style="font-size:12.5px;font-weight:600;">No autenticado</span>
+      <button class="fx-btn fx-btn-sm" id="stAuthBtn">Iniciar sesión</button>
+    </div>
+  </header>
+  <div class="hub-body">
+    <aside class="hub-side">
+      <button class="fx-btn fx-btn-primary" id="hubBtnNew">+ Nuevo proyecto</button>
+      <button class="fx-btn" id="hubBtnTemplates">Plantillas</button>
+      <button class="fx-btn" id="hubBtnRecent">Proyectos recientes</button>
+      <div class="fx-side-sep"></div>
+      <button class="fx-btn" id="hubBtnDocs">Documentación GDScript</button>
+      <button class="fx-btn" id="hubBtnOpenFirex">Abrir Firex Client</button>
+    </aside>
+    <main class="hub-main" id="hubMain"></main>
+  </div>
+</div>
+
+<!-- FULL 3D EDITOR SCREEN -->
+<div id="editorScreen">
+  <div class="st-menubar">
+    <button class="st-menu-btn" id="mnHub">Archivo ▾</button>
+    <button class="st-menu-btn" id="mnUndo">Deshacer</button>
+    <button class="st-menu-btn" id="mnRedo">Rehacer</button>
+    <button class="st-menu-btn" id="mnDup">Duplicar</button>
+    <button class="st-menu-btn" id="mnDel">Eliminar</button>
+    <button class="st-menu-btn" id="mnExport">Exportar</button>
+    <button class="st-menu-btn" id="mnSave">Guardar</button>
+    <button class="st-menu-btn" id="mnHelp">Ayuda</button>
+    <span style="margin-left:auto;font-weight:700;color:#1E4B78;" id="edProjectTitle">Proyecto</span>
+  </div>
+  <div class="st-toolbar">
+    <button class="st-tb-btn active" data-tool="select">↖ Seleccionar</button>
+    <button class="st-tb-btn" data-tool="move">✥ Mover</button>
+    <button class="st-tb-btn" data-tool="rotate">⟳ Rotar</button>
+    <button class="st-tb-btn" data-tool="scale">⤢ Escalar</button>
+    <div class="st-tb-sep"></div>
+    <button class="st-tb-btn" data-add="box">🧱 Bloque</button>
+    <button class="st-tb-btn" data-add="sphere">⚪ Esfera</button>
+    <button class="st-tb-btn" data-add="cylinder">🛢 Cilindro</button>
+    <button class="st-tb-btn" data-add="spawn">🚩 Spawn</button>
+    <button class="st-tb-btn" id="tbAddScript">📜 Script</button>
+    <div class="st-tb-sep"></div>
+    <button class="st-tb-btn" id="tbUndo">↶</button>
+    <button class="st-tb-btn" id="tbRedo">↷</button>
+    <button class="st-tb-btn" id="tbDup">⧉</button>
+    <button class="st-tb-btn" id="tbDel">🗑</button>
+    <div class="st-tb-sep"></div>
+    <button class="st-tb-btn play" id="tbPlay">▶ PLAY</button>
+    <button class="st-tb-btn" id="tbSave">💾 Guardar</button>
+    <button class="st-tb-btn pub" id="tbPublish">☁ Publicar en Firex</button>
+  </div>
+
+  <div class="st-workspace">
+    <!-- EXPLORER -->
+    <div class="st-panel">
+      <div class="st-phdr"><span>EXPLORER</span></div>
+      <div class="st-pbody" id="explorerTree"></div>
+    </div>
+
+    <!-- CENTER: 3D VIEWPORT / SCRIPT EDITOR -->
+    <div class="st-center">
+      <div class="st-viewtabs">
+        <div class="st-vtab active" id="tabViewport">🌐 Viewport 3D</div>
+        <div class="st-vtab" id="tabScript">📜 Editor de Scripts</div>
+      </div>
+      <div id="viewportWrap">
+        <canvas id="studioCanvas"></canvas>
+        <div class="vp-hint">Click izq.: Seleccionar · Arrastrar der./Alt: Orbitar · Rueda: Zoom · Flechas/Mover: Editar</div>
+      </div>
+      <div id="scriptWrap">
+        <div class="scr-bar">
+          <select id="scrSelect" style="padding:2px 6px;"></select>
+          <select id="scrExample" style="padding:2px 6px;">
+            <option value="">Insertar ejemplo GDScript...</option>
+            <option value="move">Movimiento</option>
+            <option value="color">Cambiar color</option>
+            <option value="door">Puerta</option>
+            <option value="patrol">Plataforma móvil</option>
+            <option value="spawn">Punto de aparición</option>
+          </select>
+          <button class="fx-btn fx-btn-primary fx-btn-sm" id="scrSaveBtn">Guardar script</button>
+        </div>
+        <div class="scr-editor">
+          <div class="scr-lines" id="scrLines">1</div>
+          <textarea class="scr-ta" id="scrText" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROPERTIES -->
+    <div class="st-panel right">
+      <div class="st-phdr"><span>PROPERTIES</span><span id="propTypeTag" class="fx-muted"></span></div>
+      <div class="st-pbody" id="propsBody"></div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="st-output">
+    <div class="st-phdr"><span>OUTPUT</span><button class="fx-btn fx-btn-sm" style="height:18px;font-size:10px;" id="btnClearOut">Limpiar</button></div>
+    <div id="outputLog"></div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="fx-toast-wrap" id="toastWrap"></div>
+
+<script src="file:///android_asset/shared/api/mobile-backend.js"></script>
+<script src="file:///android_asset/engine/firex-runtime/firex3d.js"></script>
+<script src="file:///android_asset/studios/studios.js"></script>
+</body>
+</html>
+

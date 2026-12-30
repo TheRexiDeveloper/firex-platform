@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" width="360" height="64">
+  <defs>
+    <linearGradient id="fsGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3E82C4"/>
+      <stop offset="100%" stop-color="#1E4B78"/>
+    </linearGradient>
+  </defs>
+  <!-- Original Firex Studios Isometric Cube + Grid Emblem -->
+  <g transform="translate(8,8)">
+    <rect x="0" y="0" width="48" height="48" rx="6" fill="url(#fsGrad)" stroke="#12304D" stroke-width="2.5"/>
+    <rect x="3" y="3" width="42" height="9" rx="3" fill="#FFFFFF" opacity="0.18"/>
+    <!-- Isometric block -->
+    <polygon points="24,9 39,17 24,25 9,17" fill="#7FD3FF" stroke="#103050" stroke-width="1.5"/>
+    <polygon points="9,17 24,25 24,40 9,32" fill="#2A84D6" stroke="#103050" stroke-width="1.5"/>
+    <polygon points="39,17 24,25 24,40 39,32" fill="#175896" stroke="#103050" stroke-width="1.5"/>
+    <!-- Studs on top -->
+    <circle cx="24" cy="14" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="18" cy="17.5" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="30" cy="17.5" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="24" cy="21" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <text x="68" y="37" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-weight="900" font-size="28" letter-spacing="1.5" fill="#FFFFFF">FIREX</text>
+  <text x="167" y="37" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-weight="400" font-size="26" letter-spacing="1" fill="#8CD0FF">STUDIOS</text>
+  <text x="69" y="51" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-weight="600" font-size="9.5" letter-spacing="2.2" fill="#CBE6FF">EDITOR 3D DE JUEGOS</text>
+</svg>
